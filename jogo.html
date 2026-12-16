@@ -91,7 +91,7 @@ let ci=0,playing=false,points=0,level=1,frame=0,msg='',msgT=0,camMode=0,last=0;
 let speed=0,steer=0,offset=0,curve=0,dist=0,gear=1,gasOn=false,brakeOn=false,combo=1;
 let traffic=[];
 let upgrades=JSON.parse(localStorage.getItem('cidadeBRupgrades')||'{"motor":0,"freio":0,"pneu":0,"som":0,"visual":0,"turbo":0}');
-let marcha=1,rpm=900,osc2=null,noiseSrc=null,filterNode=null;
+let marcha=1,rpm=900,osc2=null,noiseSrc=null,filterNode=null,turboOsc=null,turboGain=null,ultimaMarcha=1;
 let sens=1,wheelScale=1,camScale=1,trafficTarget=7,soundOn=false,qualityHigh=true,audioCtx=null,osc=null,gainNode=null;
 function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);}
 function spawn(z){traffic.push({lane:[-0.88,0,0.88][Math.floor(Math.random()*3)],z:z||1650+Math.random()*700,speed:26+Math.random()*26,model:cars[Math.floor(Math.random()*cars.length)]});}
@@ -324,8 +324,8 @@ function update(ts){
     if(Math.abs(steer)>0.55&&speed>42){points+=speed/16*combo;combo=Math.min(8,combo+0.008);}
     else combo=Math.max(1,combo-0.012);
     traffic.forEach(t=>{t.z-=(speed-t.speed)/5;
-      if(t.z>0&&t.z<38&&Math.abs(t.lane-offset)<0.21&&speed>t.speed){speed=t.speed*0.65;combo=1;points=Math.max(0,points-150);t.z=-90;msg='Bateu! -150 💥';msgT=100;}
-      else if(t.z>30&&t.z<95&&Math.abs(t.lane-offset)>=0.21&&Math.abs(t.lane-offset)<0.55&&speed>70){points+=260*combo;msg='Passou raspando! +'+Math.round(260*combo)+' 🔥';msgT=80;t.z=-90;}});
+      if(t.z>0&&t.z<38&&Math.abs(t.lane-offset)<0.16&&speed>t.speed){speed=t.speed*0.65;combo=1;t.z=-90;msg='Bateu! -150 💥';msgT=100;}
+      else if(t.z>30&&t.z<95&&Math.abs(t.lane-offset)>=0.16&&Math.abs(t.lane-offset)<0.55&&speed>70){points+=260*combo;msg='Passou raspando! +'+Math.round(260*combo)+' 🔥';msgT=80;t.z=-90;}});
     traffic=traffic.filter(t=>t.z>-110);while(traffic.length<trafficTarget)spawn(); if(traffic.length>trafficTarget)traffic.length=trafficTarget;
   }
   if(msgT>0)msgT--;
@@ -336,6 +336,20 @@ function update(ts){
     if(osc2)osc2.frequency.setTargetAtTime(f*0.5,audioCtx.currentTime,0.03);
     if(filterNode)filterNode.frequency.setTargetAtTime(320+rpm*0.24+upgrades.som*130,audioCtx.currentTime,0.05);
     gainNode.gain.setTargetAtTime(0.02+upgrades.som*0.01+(gasOn?0.05:0.012)+Math.min(0.035,rpm/160000),audioCtx.currentTime,0.05);
+    if(turboOsc){
+      const pressao=gasOn?Math.max(0,(rpm-2600)/3500):0;
+      turboOsc.frequency.setTargetAtTime(2200+pressao*2600+upgrades.turbo*350,audioCtx.currentTime,0.06);
+      turboGain.gain.setTargetAtTime(pressao*(0.008+upgrades.turbo*0.006),audioCtx.currentTime,0.08);
+      if(marcha!==ultimaMarcha&&gasOn&&rpm>3000){
+        // espirro da válvula ao trocar de marcha
+        turboGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        turboGain.gain.setValueAtTime(0.05+upgrades.turbo*0.012,audioCtx.currentTime);
+        turboGain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.28);
+        turboOsc.frequency.setValueAtTime(5200,audioCtx.currentTime);
+        turboOsc.frequency.exponentialRampToValueAtTime(1800,audioCtx.currentTime+0.28);
+      }
+      ultimaMarcha=marcha;
+    }
   } const marchas=[0,45,80,120,170,230,999];
   marcha=1;while(marcha<6&&speed>marchas[marcha])marcha++;
   const ini=marchas[marcha-1],fim=marchas[marcha]===999?c.top:marchas[marcha];
@@ -369,7 +383,7 @@ tap('car',()=>ci=(ci+1)%cars.length);
 tap('reset',()=>reset());
 function garageText(){
   const nomes={motor:'Motor',freio:'Freio',pneu:'Pneu',som:'Som',visual:'Visual',turbo:'Turbo'};
-  document.getElementById('garageInfo').textContent='Pontos: '+Math.floor(points)+' · '+Object.keys(nomes).map(k=>nomes[k]+' nv.'+upgrades[k]).join(' · ');
+  document.getElementById('garageInfo').textContent='Pontos: ∞ (teste)'+' · '+Object.keys(nomes).map(k=>nomes[k]+' nv.'+upgrades[k]).join(' · ');
   [['upMotor','motor'],['upFreio','freio'],['upPneu','pneu'],['upSom','som'],['upVisual','visual'],['upTurbo','turbo']].forEach(([id,k])=>{
     const custo=400*(upgrades[k]+1);
     document.getElementById(id).textContent=nomes[k]+' nv.'+upgrades[k]+' → '+(upgrades[k]>=5?'MÁX':custo+' pts');
@@ -379,7 +393,7 @@ function comprar(k){
   if(upgrades[k]>=5){msg='Upgrade já tá no máximo';msgT=90;return;}
   const custo=400*(upgrades[k]+1);
   if(points<custo){msg='Faltam pontos: precisa de '+custo;msgT=110;return;}
-  points-=custo;upgrades[k]++;localStorage.setItem('cidadeBRupgrades',JSON.stringify(upgrades));
+  upgrades[k]++;localStorage.setItem('cidadeBRupgrades',JSON.stringify(upgrades));
   msg='Upgrade feito! '+k+' nível '+upgrades[k]+' 🔥';msgT=130;garageText();
 }
 tap('garageBtn',()=>{const el=document.getElementById('garage');el.style.display=el.style.display==='none'?'block':'none';garageText();});
@@ -406,6 +420,9 @@ tap('soundBtn',()=>{
     for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*0.5;
     noiseSrc=audioCtx.createBufferSource();noiseSrc.buffer=buf;noiseSrc.loop=true;
     const ng=audioCtx.createGain();ng.gain.value=0.16;noiseSrc.connect(ng);ng.connect(filterNode);noiseSrc.start();
+    turboOsc=audioCtx.createOscillator();turboOsc.type='sine';turboOsc.frequency.value=2400;
+    turboGain=audioCtx.createGain();turboGain.gain.value=0;
+    turboOsc.connect(turboGain);turboGain.connect(audioCtx.destination);turboOsc.start();
   }
   if(audioCtx){if(soundOn)audioCtx.resume();else audioCtx.suspend();}
 });
