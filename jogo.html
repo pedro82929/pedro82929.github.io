@@ -413,11 +413,13 @@ function update(ts){
   }
   if(msgT>0)msgT--;
   if(soundOn&&osc){
-    const base=cars[ci].name.includes('Porsche')?1.28:cars[ci].name.includes('Ferrari')?1.42:cars[ci].name.includes('Lamborghini')?1.5:cars[ci].name.includes('McLaren')?1.38:cars[ci].type==='pickup'?0.72:cars[ci].name.includes('Uno')?0.88:cars[ci].name.includes('Gol')?0.94:1.0;
+    const perfis={'Porsche':[1.28,900],'Ferrari':[1.48,1500],'Lamborghini':[1.58,1700],'McLaren':[1.42,1400],'Hilux':[0.68,260],'Saveiro':[0.8,420],'Uno':[0.86,520],'Palio':[0.9,560],'Gol':[0.94,600],'Onix':[0.98,680],'HB20':[1.0,720],'Corolla':[0.96,640],'Civic':[1.08,900],'Compass':[0.84,480]};
+    const chave=Object.keys(perfis).find(k=>cars[ci].name.includes(k))||'Gol';
+    const base=perfis[chave][0];
     const f=(rpm/60)*base*(1+upgrades.som*0.05);
     osc.frequency.setTargetAtTime(f,audioCtx.currentTime,0.03);
     if(osc2)osc2.frequency.setTargetAtTime(f*0.5,audioCtx.currentTime,0.03);
-    if(filterNode)filterNode.frequency.setTargetAtTime(320+rpm*0.24+upgrades.som*130,audioCtx.currentTime,0.05);
+    if(filterNode)filterNode.frequency.setTargetAtTime(perfis[chave][1]+rpm*0.24+upgrades.som*160,audioCtx.currentTime,0.05);
     gainNode.gain.setTargetAtTime(0.02+upgrades.som*0.01+(gasOn?0.05:0.012)+Math.min(0.035,rpm/160000),audioCtx.currentTime,0.05);
     if(turboOsc){
       const pressao=gasOn?Math.max(0,(rpm-2600)/3500):0;
