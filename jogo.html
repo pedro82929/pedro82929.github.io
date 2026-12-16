@@ -12,7 +12,7 @@
   canvas{width:100%;height:auto;display:block;border-radius:16px;background:#87ceeb;touch-action:none}
   .row{display:grid;gap:6px;margin-top:7px}
   .row1{grid-template-columns:44px 44px 40px 48px 1fr 1.25fr}
-  .row2{grid-template-columns:1fr 1fr 1fr 1fr}
+  .row2{grid-template-columns:1fr 1fr 1fr}
   button{height:56px;padding:0 4px;border-radius:14px;border:1px solid #37474f;background:#16202b;color:#fff;font-weight:800;font-size:13px;touch-action:manipulation;user-select:none}
   button:active{filter:brightness(1.4)}
   #gear{background:#f9a825;color:#111;border:0}
@@ -37,10 +37,22 @@
   </div>
   <div class="row row2">
     <button id="car" class="small">🚗 Trocar carro</button>
-    <button id="reset" class="small">↺ Reiniciar</button><button id="cfg" class="small">⚙️ Configurações</button>
+    <button id="reset" class="small">↺ Reiniciar</button><button id="cfg" class="small">⚙️ Configurações</button><button id="garageBtn" class="small">🔧 Garagem</button>
     <button id="start">JOGAR</button>
   </div>
   <p id="name"></p>
+  <div id="garage" style="display:none;background:#101820;border:1px solid #37474f;border-radius:16px;padding:12px;margin-top:8px">
+    <b>🔧 Garagem — Upgrade do carro</b>
+    <p id="garageInfo" style="margin:6px 0;color:#cfd8dc;font-size:13px"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+      <button id="upMotor" class="small">⚙️ Motor</button>
+      <button id="upFreio" class="small">🛑 Freio</button>
+      <button id="upPneu" class="small">🛞 Pneu / drift</button>
+      <button id="upSom" class="small">🔊 Escapamento / som</button>
+      <button id="upVisual" class="small">✨ Visual / neon</button>
+      <button id="upTurbo" class="small">🚀 Turbo</button>
+    </div>
+  </div>
   <div id="settings" style="display:none;background:#101820;border:1px solid #37474f;border-radius:16px;padding:12px;margin-top:8px">
     <b>⚙️ Configurações</b>
     <label style="display:block;margin-top:10px">Sensibilidade do volante <span id="sensVal">1.0</span>
@@ -78,6 +90,7 @@ const cars=[
 let ci=0,playing=false,points=0,level=1,frame=0,msg='',msgT=0,camMode=0,last=0;
 let speed=0,steer=0,offset=0,curve=0,dist=0,gear=1,gasOn=false,brakeOn=false,combo=1;
 let traffic=[];
+let upgrades=JSON.parse(localStorage.getItem('cidadeBRupgrades')||'{"motor":0,"freio":0,"pneu":0,"som":0,"visual":0,"turbo":0}');
 let sens=1,wheelScale=1,camScale=1,trafficTarget=7,soundOn=false,qualityHigh=true,audioCtx=null,osc=null,gainNode=null;
 function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);}
 function spawn(z){traffic.push({lane:[-0.62,0,0.62][Math.floor(Math.random()*3)],z:z||1650+Math.random()*700,speed:26+Math.random()*26,model:cars[Math.floor(Math.random()*cars.length)]});}
@@ -129,7 +142,13 @@ function carRear(cx,cy,s,m){
   }
   else if(m.type==='pickup'||m.type==='suv'){rr(-62,-2,18,34,6);x.fill();rr(44,-2,18,34,6);x.fill();}
   else{rr(-56,14,31,11,5);x.fill();rr(25,14,31,11,5);x.fill();}
-  x.shadowBlur=0;plate(0,30,1);
+  x.shadowBlur=0;
+  // detalhes: LED da lanterna, refletores e sensor de ré
+  x.fillStyle='rgba(255,255,255,.85)';
+  for(let i=0;i<6;i++){x.fillRect(-54+i*19,13,10,3);}
+  x.fillStyle='#ff5252';rr(-58,34,16,5,2);x.fill();rr(42,34,16,5,2);x.fill();
+  x.fillStyle='rgba(0,0,0,.7)';[-36,-12,12,36].forEach(sx=>{x.beginPath();x.arc(sx,42,3,0,7);x.fill();});
+  plate(0,30,1);
   x.fillStyle='#fff';x.font='900 12px system-ui';x.textAlign='center';x.fillText(m.name.replace(/[^A-Za-zÀ-ÿ0-9 ]/g,'').trim().toUpperCase(),0,8);
   x.restore();
 }
@@ -205,6 +224,7 @@ function draw(){
   }else{
     const s=(camMode===0?1.28:0.92)*camScale, cy=camMode===0?676:620;
     x.save();x.translate(310+steer*36,cy);x.rotate(steer*0.12);x.translate(-310,-cy);
+    if(upgrades.visual>0){x.save();x.shadowColor='#00e5ff';x.shadowBlur=18+upgrades.visual*10;x.fillStyle='rgba(0,229,255,.55)';x.beginPath();x.ellipse(310,cy+58*s,86*s,15*s,0,0,7);x.fill();x.restore();}
     carRear(310,cy,s,cars[ci]);
     x.restore();
   }
@@ -239,12 +259,12 @@ function update(ts){
   last=ts;frame++;
   if(playing&&!document.hidden){
     const c=cars[ci];
-    if(gasOn)speed+=gear*1.5*(1-speed/(c.top*1.12));
+    if(gasOn)speed+=gear*(1.5+upgrades.motor*0.35+upgrades.turbo*0.3)*(1-speed/((c.top+upgrades.motor*18+upgrades.turbo*22)*1.12));
     else speed-=0.45+speed*0.004;
-    if(brakeOn)speed-=3.4+speed*0.02;
+    if(brakeOn)speed-=(3.4+upgrades.freio*0.9)+speed*(0.02+upgrades.freio*0.006);
     speed=Math.max(0,Math.min(c.top,speed));
     steer+=(((leftHeld?-1:0)+(rightHeld?1:0))-steer)*0.22; curve=Math.sin(dist/950)*0.85;
-    offset+=steer*sens*(0.014+speed/4200)-curve*speed/30000;
+    offset+=steer*sens*(1+upgrades.pneu*0.14)*(0.014+speed/4200)-curve*speed/30000;
     offset=Math.max(-1.25,Math.min(1.25,offset));
     if(Math.abs(offset)>1.02&&speed>18)speed*=0.997; // raspando na calçada perde velocidade aos poucos
     dist+=speed/13;points+=speed/75;
@@ -256,7 +276,7 @@ function update(ts){
     traffic=traffic.filter(t=>t.z>-110);while(traffic.length<trafficTarget)spawn(); if(traffic.length>trafficTarget)traffic.length=trafficTarget;
   }
   if(msgT>0)msgT--;
-  if(soundOn&&osc){const prof=cars[ci].type==='sport'?[72,1.65,'sawtooth']:cars[ci].type==='pickup'?[46,0.85,'square']:[58,1.1,'triangle'];osc.type=prof[2];osc.frequency.value=prof[0]+speed*prof[1];gainNode.gain.value=0.012+Math.min(0.05,speed/2400);} hud.textContent=Math.round(speed)+' km/h · Pontos '+Math.floor(points)+' · Combo x'+combo.toFixed(1);
+  if(soundOn&&osc){const prof=cars[ci].type==='sport'?[72,1.65,'sawtooth']:cars[ci].type==='pickup'?[46,0.85,'square']:[58,1.1,'triangle'];osc.type=prof[2];osc.frequency.value=prof[0]+speed*(prof[1]+upgrades.som*0.22+upgrades.turbo*0.12);gainNode.gain.value=0.012+upgrades.som*0.008+Math.min(0.06,speed/2200);} hud.textContent=Math.round(speed)+' km/h · Pontos '+Math.floor(points)+' · Combo x'+combo.toFixed(1);
   nameEl.textContent=cars[ci].name+' · segura ACELERA pra acelerar · câmera '+(camMode+1)+'/3';
   draw();
 }
@@ -283,6 +303,24 @@ tap('gear',()=>{gear*=-1;document.getElementById('gear').textContent=gear>0?'D':
 tap('cam',()=>camMode=(camMode+1)%3);
 tap('car',()=>ci=(ci+1)%cars.length);
 tap('reset',()=>reset());
+function garageText(){
+  const nomes={motor:'Motor',freio:'Freio',pneu:'Pneu',som:'Som',visual:'Visual',turbo:'Turbo'};
+  document.getElementById('garageInfo').textContent='Pontos: '+Math.floor(points)+' · '+Object.keys(nomes).map(k=>nomes[k]+' nv.'+upgrades[k]).join(' · ');
+  [['upMotor','motor'],['upFreio','freio'],['upPneu','pneu'],['upSom','som'],['upVisual','visual'],['upTurbo','turbo']].forEach(([id,k])=>{
+    const custo=400*(upgrades[k]+1);
+    document.getElementById(id).textContent=nomes[k]+' nv.'+upgrades[k]+' → '+(upgrades[k]>=5?'MÁX':custo+' pts');
+  });
+}
+function comprar(k){
+  if(upgrades[k]>=5){msg='Upgrade já tá no máximo';msgT=90;return;}
+  const custo=400*(upgrades[k]+1);
+  if(points<custo){msg='Faltam pontos: precisa de '+custo;msgT=110;return;}
+  points-=custo;upgrades[k]++;localStorage.setItem('cidadeBRupgrades',JSON.stringify(upgrades));
+  msg='Upgrade feito! '+k+' nível '+upgrades[k]+' 🔥';msgT=130;garageText();
+}
+tap('garageBtn',()=>{const el=document.getElementById('garage');el.style.display=el.style.display==='none'?'block':'none';garageText();});
+tap('upMotor',()=>comprar('motor'));tap('upFreio',()=>comprar('freio'));tap('upPneu',()=>comprar('pneu'));
+tap('upSom',()=>comprar('som'));tap('upVisual',()=>comprar('visual'));tap('upTurbo',()=>comprar('turbo'));
 tap('cfg',()=>{const el=document.getElementById('settings');el.style.display=el.style.display==='none'?'block':'none';});
 document.getElementById('sens').addEventListener('input',e=>{sens=+e.target.value;document.getElementById('sensVal').textContent=sens.toFixed(1);});
 document.getElementById('wheelSize').addEventListener('input',e=>{wheelScale=+e.target.value;document.getElementById('wheelVal').textContent=wheelScale.toFixed(1);});
