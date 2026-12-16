@@ -187,7 +187,7 @@ function carRear(cx,cy,s,m){
   for(let i=0;i<6;i++){x.fillRect(-54+i*19,13,10,3);}
   x.fillStyle='#ff5252';rr(-58,34,16,5,2);x.fill();rr(42,34,16,5,2);x.fill();
   x.fillStyle='rgba(0,0,0,.7)';[-36,-12,12,36].forEach(sx=>{x.beginPath();x.arc(sx,42,3,0,7);x.fill();});
-  logoCarro(m,0,-2);plate(0,30,1);
+  logoCarro(m,-52,-2);plate(0,30,1);
   x.restore();
 }
 function building(cx,baseY,w,h,kind){
@@ -283,13 +283,6 @@ function draw(){
     x.restore();
   }
   if(camMode!==2){
-  // volante configurável na tela
-  x.save();x.translate(96,668);x.scale(wheelScale,wheelScale);x.rotate(steer*2.4);
-  x.strokeStyle='rgba(5,5,5,.94)';x.lineWidth=17;x.beginPath();x.arc(0,0,56,0,7);x.stroke();
-  x.strokeStyle=cars[ci].color;x.lineWidth=5;x.beginPath();x.arc(0,0,56,-Math.PI/2-.3,-Math.PI/2+.3);x.stroke();
-  x.fillStyle='#151a20';rr(-48,-9,96,18,9);x.fill();rr(-11,-50,22,56,10);x.fill();
-  x.fillStyle=cars[ci].color;x.beginPath();x.arc(0,0,20,0,7);x.fill();
-  x.restore();
   // velocímetro
   x.fillStyle='rgba(0,0,0,.72)';x.beginPath();x.arc(528,668,54,0,7);x.fill();
   x.strokeStyle='#37474f';x.lineWidth=9;x.beginPath();x.arc(528,668,43,Math.PI*.75,Math.PI*2.25);x.stroke();
