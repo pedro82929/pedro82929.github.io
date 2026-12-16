@@ -197,9 +197,9 @@ function building(cx,baseY,w,h,kind){
   x.fillStyle='rgba(0,0,0,.18)';x.fillRect(cx+w/2-w*0.18,baseY-h,w*0.18,h);
   const rows=Math.max(1,Math.floor(h/42)),colsN=Math.max(1,Math.floor(w/34));
   for(let r=0;r<rows;r++)for(let c=0;c<colsN;c++){x.fillStyle=(r+c+kind)%3?'#263238':'#ffe082';x.fillRect(cx-w/2+8+c*(w-14)/colsN,baseY-h+12+r*(h-20)/rows,Math.max(3,w/colsN-10),Math.max(4,h/rows-14));}
-  if(h>70){const signs=['PADARIA','MERCADO','FARMÁCIA','LANCHES','OFICINA','BAR DO ZÉ'];
-    x.fillStyle='#0d47a1';x.fillRect(cx-w/2,baseY-34,w,24);
-    x.fillStyle='#fff';x.font='900 '+Math.max(8,Math.min(17,w/7))+'px system-ui';x.textAlign='center';x.fillText(signs[kind%signs.length],cx,baseY-17);}
+  if(h>70){const signs=[['CASAS BAHIA','#003da5'],['magalu','#0086ff'],['americanas','#e60014'],['Carrefour','#004b8d'],['Renner','#111111'],['Riachuelo','#000000'],['Itaú','#ec7000'],['bradesco','#cc092f'],['PADARIA','#0d47a1'],['BAR DO ZÉ','#2e7d32']];
+    x.fillStyle=signs[kind%signs.length][1];x.fillRect(cx-w/2,baseY-34,w,24);
+    x.fillStyle='#fff';x.font='900 '+Math.max(8,Math.min(17,w/7))+'px system-ui';x.textAlign='center';x.fillText(signs[kind%signs.length][0],cx,baseY-17);}
 }
 function drawTopo(){
   x.fillStyle='#8bc34a';x.fillRect(0,0,620,800);
