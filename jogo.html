@@ -373,6 +373,7 @@ function draw(){
   }
   if(frame%1800===0)chuva=Math.random()<0.35;
   if(chuva){x.strokeStyle='rgba(180,220,255,.55)';x.lineWidth=2;for(let i=0;i<70;i++){const rx=(i*83+frame*9)%620,ry=(i*61+frame*17)%800;x.beginPath();x.moveTo(rx,ry);x.lineTo(rx-6,ry+18);x.stroke();}}
+  for(let i=0;i<8;i++){const z=((i*260+frame*0.7)%2080);const pr=project(z,i%2?1.55:-1.55);if(pr){const ps=pr.s*0.9;x.fillStyle=['#ef5350','#42a5f5','#ffee58','#ab47bc'][i%4];x.beginPath();x.arc(pr.x,pr.y-46*ps,8*ps,0,7);x.fill();x.fillRect(pr.x-6*ps,pr.y-38*ps,12*ps,26*ps);x.fillStyle='#263238';x.fillRect(pr.x-6*ps,pr.y-14*ps,5*ps,14*ps);x.fillRect(pr.x+1*ps,pr.y-14*ps,5*ps,14*ps);}}
   traffic.slice().sort((a,b)=>b.z-a.z).forEach(t=>{if(t.z<15||t.z>2350)return;
     let p=1-t.z/2350,y=horizon+10+Math.pow(p,2)*300,w=30+Math.pow(p,1.6)*640;
     let cx=310+curve*Math.pow(p,2)*210-offset*Math.pow(p,1.35)*165+t.lane*w*.62;
