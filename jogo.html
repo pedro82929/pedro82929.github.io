@@ -11,7 +11,7 @@
   #top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   canvas{width:100%;height:auto;display:block;border-radius:16px;background:#87ceeb;touch-action:none}
   .row{display:grid;gap:6px;margin-top:7px}
-  .row1{grid-template-columns:44px 44px 40px 48px 1fr 1.25fr}
+  .row1{grid-template-columns:40px 40px 36px 44px minmax(0,1fr) minmax(0,1.2fr)}
   .row2{grid-template-columns:1fr 1fr 1fr}
   button{height:56px;padding:0 4px;border-radius:14px;border:1px solid #37474f;background:#16202b;color:#fff;font-weight:800;font-size:13px;touch-action:manipulation;user-select:none}
   button:active{filter:brightness(1.4)}
@@ -102,6 +102,43 @@ function updateButtons(){
   b.textContent=brakeOn?'FREANDO':'SEGURA FREIO';b.style.filter=brakeOn?'brightness(1.45)':'';
 }
 reset();
+function logoCarro(m,cx,cy){
+  x.save();x.translate(cx,cy);
+  const nome=m.name.toLowerCase();
+  if(nome.includes('porsche')){
+    x.fillStyle='#c8a24a';x.beginPath();x.moveTo(-9,-11);x.lineTo(9,-11);x.lineTo(9,2);x.quadraticCurveTo(9,10,0,13);x.quadraticCurveTo(-9,10,-9,2);x.closePath();x.fill();
+    x.fillStyle='#111';x.fillRect(-9,-11,6,7);x.fillRect(3,-4,6,7);x.fillStyle='#c0392b';x.fillRect(-3,-11,6,7);x.fillRect(-9,-4,6,7);
+  }else if(nome.includes('ferrari')){
+    x.fillStyle='#f7d117';x.fillRect(-7,-12,14,24);x.fillStyle='#009246';x.fillRect(-7,-12,5,4);x.fillStyle='#fff';x.fillRect(-2,-12,4,4);x.fillStyle='#ce2b37';x.fillRect(2,-12,5,4);
+    x.fillStyle='#111';x.font='900 13px Arial';x.textAlign='center';x.fillText('F',0,8);
+  }else if(nome.includes('lamborghini')){
+    x.fillStyle='#111';x.beginPath();x.moveTo(-9,-11);x.lineTo(9,-11);x.lineTo(9,2);x.quadraticCurveTo(9,10,0,13);x.quadraticCurveTo(-9,10,-9,2);x.closePath();x.fill();
+    x.strokeStyle='#c8a24a';x.lineWidth=2;x.stroke();x.fillStyle='#c8a24a';x.font='900 11px Arial';x.textAlign='center';x.fillText('L',0,6);
+  }else if(nome.includes('mclaren')){
+    x.strokeStyle='#ff8000';x.lineWidth=4;x.beginPath();x.arc(0,0,9,Math.PI*0.9,Math.PI*2.05);x.stroke();
+  }else if(nome.includes('gol')||nome.includes('saveiro')){
+    x.strokeStyle='#dfe6ea';x.lineWidth=3;x.beginPath();x.arc(0,0,10,0,7);x.stroke();
+    x.fillStyle='#dfe6ea';x.font='900 10px Arial';x.textAlign='center';x.fillText('VW',0,4);
+  }else if(nome.includes('uno')||nome.includes('palio')){
+    x.fillStyle='#8e1f2f';x.beginPath();x.arc(0,0,10,0,7);x.fill();x.strokeStyle='#dfe6ea';x.lineWidth=2;x.stroke();
+    x.fillStyle='#fff';x.font='900 8px Arial';x.textAlign='center';x.fillText('FIAT',0,3);
+  }else if(nome.includes('onix')){
+    x.fillStyle='#c8a24a';x.fillRect(-13,-4,26,8);x.fillRect(-4,-9,8,18);
+  }else if(nome.includes('hb20')){
+    x.strokeStyle='#dfe6ea';x.lineWidth=3;x.beginPath();x.ellipse(0,0,13,9,0,0,7);x.stroke();
+    x.fillStyle='#dfe6ea';x.font='900 11px Arial';x.textAlign='center';x.fillText('H',0,4);
+  }else if(nome.includes('corolla')||nome.includes('hilux')){
+    x.strokeStyle='#dfe6ea';x.lineWidth=3;x.beginPath();x.ellipse(0,0,13,9,0,0,7);x.stroke();
+    x.beginPath();x.ellipse(0,0,5,8,0,0,7);x.stroke();
+  }else if(nome.includes('civic')){
+    x.strokeStyle='#dfe6ea';x.lineWidth=3;x.strokeRect(-10,-10,20,20);
+    x.fillStyle='#dfe6ea';x.font='900 13px Arial';x.textAlign='center';x.fillText('H',0,5);
+  }else if(nome.includes('compass')){
+    x.fillStyle='#111';x.beginPath();x.arc(0,0,10,0,7);x.fill();x.strokeStyle='#c8a24a';x.lineWidth=2;x.stroke();
+    x.fillStyle='#fff';x.font='900 7px Arial';x.textAlign='center';x.fillText('Jeep',0,3);
+  }
+  x.restore();
+}
 function plate(cx,cy,s){x.fillStyle='#f5f5f5';rr(cx-24*s,cy-9*s,48*s,18*s,3*s);x.fill();x.fillStyle='#1565c0';x.fillRect(cx-24*s,cy-9*s,48*s,5*s);x.fillStyle='#212121';x.font='900 '+(10*s)+'px system-ui';x.textAlign='center';x.fillText('BRA2E19',cx,cy+6*s);}
 function carRear(cx,cy,s,m){
   x.save();x.translate(cx,cy);x.scale(s,s);
@@ -149,8 +186,7 @@ function carRear(cx,cy,s,m){
   for(let i=0;i<6;i++){x.fillRect(-54+i*19,13,10,3);}
   x.fillStyle='#ff5252';rr(-58,34,16,5,2);x.fill();rr(42,34,16,5,2);x.fill();
   x.fillStyle='rgba(0,0,0,.7)';[-36,-12,12,36].forEach(sx=>{x.beginPath();x.arc(sx,42,3,0,7);x.fill();});
-  plate(0,30,1);
-  x.fillStyle='#fff';x.font='900 12px system-ui';x.textAlign='center';x.fillText(m.name.replace(/[^A-Za-zÀ-ÿ0-9 ]/g,'').trim().toUpperCase(),0,8);
+  logoCarro(m,0,-2);plate(0,30,1);
   x.restore();
 }
 function building(cx,baseY,w,h,kind){
@@ -169,7 +205,7 @@ function draw(){
   x.fillStyle=sky;x.fillRect(0,0,620,800);
   x.shadowColor='#fff176';x.shadowBlur=40;x.fillStyle='#fff59d';x.beginPath();x.arc(530,76,38,0,7);x.fill();x.shadowBlur=0;
   x.fillStyle='rgba(255,255,255,.94)';[[105,78],[300,50],[455,108]].forEach((p,i)=>{let ox=(dist*(.012+i*.005))%150;x.beginPath();x.ellipse(p[0]-ox,p[1],64,20,0,0,7);x.ellipse(p[0]+44-ox,p[1]+5,46,15,0,0,7);x.fill();});
-  const horizon=camMode===2?340:camMode===1?392:362;
+  const horizon=camMode===2?330:camMode===1?430:362;
   for(let i=36;i>=0;i--){let z=i/36,p=1-z,y=horizon+Math.pow(p,2.15)*(800-horizon),y2=horizon+Math.pow(1-(i-1)/36,2.15)*(800-horizon),w=30+Math.pow(p,1.6)*640;
     let cx=310+curve*Math.pow(p,2)*210-offset*Math.pow(p,1.35)*165;
     x.fillStyle=i%2?'#7cb342':'#689f38';x.fillRect(0,y,620,Math.max(2,y2-y+1));
@@ -211,19 +247,35 @@ function draw(){
     carRear(cx,y,.18+Math.pow(p,1.55)*1.18,t.model);});
   // carro do jogador: câmera atrás ou primeira pessoa
   if(camMode===2){
-    const c=cars[ci];
-    let g=x.createLinearGradient(0,560,0,800);g.addColorStop(0,c.color);g.addColorStop(.5,c.dark);g.addColorStop(1,'#050505');
-    x.fillStyle=g;x.beginPath();x.moveTo(20,800);x.lineTo(130,630);x.quadraticCurveTo(310,602,490,630);x.lineTo(600,800);x.closePath();x.fill();
-    x.fillStyle='#0b0e13';x.beginPath();x.moveTo(0,800);x.lineTo(0,712);x.quadraticCurveTo(310,668,620,712);x.lineTo(620,800);x.closePath();x.fill();
-    x.save();x.translate(310,812);x.rotate(steer*1.05);
-    x.strokeStyle='#030303';x.lineWidth=28;x.beginPath();x.arc(0,0,110,0,7);x.stroke();
-    x.strokeStyle=c.color;x.lineWidth=8;x.beginPath();x.arc(0,0,110,-Math.PI/2-.3,-Math.PI/2+.3);x.stroke();
-    x.fillStyle='#151a20';rr(-96,-14,192,28,14);x.fill();rr(-18,-96,36,104,15);x.fill();
-    x.fillStyle=c.color;x.beginPath();x.arc(0,0,35,0,7);x.fill();
-    x.fillStyle='#fff';x.font='900 14px system-ui';x.textAlign='center';x.fillText(c.name.split(' ')[0],0,5);
+    // capô com forma, na cor do carro
+    x.fillStyle=cars[ci].color;
+    x.beginPath();x.moveTo(60,760);x.quadraticCurveTo(310,640,560,760);x.lineTo(560,760);x.lineTo(60,760);x.closePath();x.fill();
+    x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(310,706,150,26,0,0,7);x.fill();
+    // painel baixo com detalhes
+    x.fillStyle='#14181d';x.fillRect(0,700,620,60);
+    x.fillStyle='#1f262e';rr(30,706,560,44,14);x.fill();
+    x.fillStyle='#0b0e11';rr(238,708,144,40,10);x.fill();
+    x.fillStyle='#4dd0e1';x.font='900 22px system-ui';x.textAlign='center';x.fillText(Math.round(speed)+' km/h',310,736);
+    x.fillStyle='#ffd54f';x.font='800 13px system-ui';x.fillText(marcha+'ª marcha · '+Math.round(rpm)+' rpm',310,752);
+    // saídas de ar e botões
+    x.fillStyle='#39434c';[70,120,470,520].forEach(vx=>{rr(vx,714,38,12,5);x.fill();});
+    x.fillStyle='#e53935';x.beginPath();x.arc(430,730,9,0,7);x.fill();
+    x.fillStyle='#fff';x.font='800 9px system-ui';x.fillText('START',430,733);
+    // volante inteiro, girando com a direção
+    x.save();x.translate(150,690);x.rotate(steer*1.15);
+    x.strokeStyle='#0d0f12';x.lineWidth=17;x.beginPath();x.arc(0,0,56,0,7);x.stroke();
+    x.strokeStyle='#2b333c';x.lineWidth=4;x.beginPath();x.arc(0,0,56,0,7);x.stroke();
+    x.strokeStyle='#0d0f12';x.lineWidth=12;
+    x.beginPath();x.moveTo(-56,0);x.lineTo(56,0);x.moveTo(0,0);x.lineTo(0,56);x.stroke();
+    x.fillStyle=cars[ci].color;x.beginPath();x.arc(0,0,19,0,7);x.fill();
     x.restore();
+    logoCarro(cars[ci],150,690);
+    // retrovisor central
+    x.fillStyle='#14181d';rr(248,64,124,34,10);x.fill();
+    x.fillStyle='#90caf9';rr(254,69,112,24,7);x.fill();
+    x.fillStyle='rgba(255,255,255,.5)';x.fillRect(262,72,44,6);
   }else{
-    const s=(camMode===0?1.28:0.92)*camScale, cy=camMode===0?676:620;
+    const s=(camMode===0?1.28:0.62)*camScale, cy=camMode===0?676:560;
     x.save();x.translate(310+steer*36,cy);x.rotate(steer*0.12);x.translate(-310,-cy);
     if(upgrades.visual>0){x.save();x.shadowColor='#00e5ff';x.shadowBlur=18+upgrades.visual*10;x.fillStyle='rgba(0,229,255,.55)';x.beginPath();x.ellipse(310,cy+58*s,86*s,15*s,0,0,7);x.fill();x.restore();}
     carRear(310,cy,s,cars[ci]);
