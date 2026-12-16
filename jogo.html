@@ -800,21 +800,6 @@ function drawTopDown(pal){
   [-50,50].forEach(offX=>{for(let y=-92+dashOff;y<H;y+=92)x.fillRect(roadX+offX-3,y,6,48);});
   x.fillStyle='#ffd54f';
   for(let y=-92+dashOff;y<H;y+=92)x.fillRect(roadX-3,y,6,48);
-  motos.forEach(m=>{
-    const prev=m.z,prevLane=m.lane;
-    m.z-=(speed-m.sp)*dt*2.35;
-    m.lane=m.base+Math.sin(frame*0.011+m.phase)*0.30;
-    m.lean=clamp((m.lane-prevLane)*22,-1,1);
-    if(prev>26&&m.z<=26&&Math.abs(m.lane-playerX)>=0.30&&speed>m.sp+8)toast('🏍️ Passou o motoboy no corredor!');
-    if(invuln<=0&&m.z>-14&&m.z<30&&Math.abs(m.lane-playerX)<0.21&&speed>m.sp+12){
-      vida=Math.max(0,vida-9);invuln=1.1;shake=10;
-      speed=Math.max(m.sp*0.6,speed*0.5);
-      playerX=clamp(playerX+(playerX<m.lane?-0.3:0.3),-1.38,1.38);
-      toast('🏍️ Cuidado com o motoboy! Vida '+Math.round(vida)+'%');
-      if(vida<=0){vida=100;speed=0;toast('🔧 Carro consertado na garagem!');}
-    }
-    if(m.z<-120||m.z>2150){m.z=1050+Math.random()*650;m.base=Math.random()<0.5?-0.33:0.33;m.sp=74+Math.random()*24;m.phase=Math.random()*6.28;}
-  });
   coinsArr.forEach(c=>{
     if(c.taken)return;const y=H-150-c.z*0.42;if(y<-30||y>H+30)return;
     drawCoin(roadX+c.lane*100,y,15);
@@ -1183,6 +1168,21 @@ function update(dt){
     }
     if(t.z<-110){t.z=1150+Math.random()*650;t.lane=[-0.66,0,0.66][Math.floor(Math.random()*3)];t.car=Math.floor(Math.random()*CARS.length);t.sp=38+Math.random()*55;}
     if(t.z>2100)t.z=2100;
+  });
+  motos.forEach(m=>{
+    const prev=m.z,prevLane=m.lane;
+    m.z-=(speed-m.sp)*dt*2.35;
+    m.lane=m.base+Math.sin(frame*0.011+m.phase)*0.30;
+    m.lean=clamp((m.lane-prevLane)*22,-1,1);
+    if(prev>26&&m.z<=26&&Math.abs(m.lane-playerX)>=0.30&&speed>m.sp+8)toast('🏍️ Passou o motoboy no corredor!');
+    if(invuln<=0&&m.z>-14&&m.z<30&&Math.abs(m.lane-playerX)<0.21&&speed>m.sp+12){
+      vida=Math.max(0,vida-9);invuln=1.1;shake=10;
+      speed=Math.max(m.sp*0.6,speed*0.5);
+      playerX=clamp(playerX+(playerX<m.lane?-0.3:0.3),-1.38,1.38);
+      toast('🏍️ Cuidado com o motoboy! Vida '+Math.round(vida)+'%');
+      if(vida<=0){vida=100;speed=0;toast('🔧 Carro consertado na garagem!');}
+    }
+    if(m.z<-120||m.z>2150){m.z=1050+Math.random()*650;m.base=Math.random()<0.5?-0.33:0.33;m.sp=74+Math.random()*24;m.phase=Math.random()*6.28;}
   });
   coinsArr.forEach(c=>{
     c.z-=speed*dt*2.35;
