@@ -94,7 +94,7 @@ let upgrades=JSON.parse(localStorage.getItem('cidadeBRupgrades')||'{"motor":0,"f
 let marcha=1,rpm=900,osc2=null,noiseSrc=null,filterNode=null;
 let sens=1,wheelScale=1,camScale=1,trafficTarget=7,soundOn=false,qualityHigh=true,audioCtx=null,osc=null,gainNode=null;
 function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);}
-function spawn(z){traffic.push({lane:[-0.62,0,0.62][Math.floor(Math.random()*3)],z:z||1650+Math.random()*700,speed:26+Math.random()*26,model:cars[Math.floor(Math.random()*cars.length)]});}
+function spawn(z){traffic.push({lane:[-0.88,0,0.88][Math.floor(Math.random()*3)],z:z||1650+Math.random()*700,speed:26+Math.random()*26,model:cars[Math.floor(Math.random()*cars.length)]});}
 function reset(){speed=0;steer=0;offset=0;dist=0;gear=1;gasOn=false;brakeOn=false;traffic=[];for(let i=0;i<trafficTarget;i++)spawn(500+i*300);document.getElementById('gear').textContent='D';updateButtons();msg='Dirige pela cidade, desvia e faz drift';msgT=170;}
 function updateButtons(){
   const g=document.getElementById('gas'),b=document.getElementById('brake');
@@ -324,8 +324,8 @@ function update(ts){
     if(Math.abs(steer)>0.55&&speed>42){points+=speed/16*combo;combo=Math.min(8,combo+0.008);}
     else combo=Math.max(1,combo-0.012);
     traffic.forEach(t=>{t.z-=(speed-t.speed)/5;
-      if(t.z>0&&t.z<60&&Math.abs(t.lane-offset)<0.34&&speed>t.speed){speed=t.speed*0.65;combo=1;points=Math.max(0,points-150);t.z=-90;msg='Bateu! -150 💥';msgT=100;}
-      else if(t.z>40&&t.z<110&&Math.abs(t.lane-offset)>=0.34&&Math.abs(t.lane-offset)<0.64&&speed>70){points+=260*combo;msg='Passou raspando! +'+Math.round(260*combo)+' 🔥';msgT=80;t.z=-90;}});
+      if(t.z>0&&t.z<38&&Math.abs(t.lane-offset)<0.21&&speed>t.speed){speed=t.speed*0.65;combo=1;points=Math.max(0,points-150);t.z=-90;msg='Bateu! -150 💥';msgT=100;}
+      else if(t.z>30&&t.z<95&&Math.abs(t.lane-offset)>=0.21&&Math.abs(t.lane-offset)<0.55&&speed>70){points+=260*combo;msg='Passou raspando! +'+Math.round(260*combo)+' 🔥';msgT=80;t.z=-90;}});
     traffic=traffic.filter(t=>t.z>-110);while(traffic.length<trafficTarget)spawn(); if(traffic.length>trafficTarget)traffic.length=trafficTarget;
   }
   if(msgT>0)msgT--;
