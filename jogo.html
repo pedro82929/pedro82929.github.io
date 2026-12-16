@@ -296,6 +296,51 @@ function carroTopo(cx,cy,color,jogador){
   x.fillStyle='#e53935';x.fillRect(-30,58,18,6);x.fillRect(12,58,18,6);
   x.restore();
 }
+function drawMinimapa(){
+  // minimapa estilo Getaway: rua com curva, trânsito, moedas e polícia
+  const mx=16,my=64,mw=112,mh=168,cx=mx+mw/2;
+  x.save();
+  x.fillStyle='rgba(10,18,14,.78)';rr(mx,my,mw,mh,14);x.fill();
+  x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=2;rr(mx,my,mw,mh,14);x.stroke();
+  x.beginPath();rr(mx+3,my+3,mw-6,mh-6,11);x.clip();
+  x.fillStyle='#2e4a2a';x.fillRect(mx,my,mw,mh);
+  // quarteirões
+  x.fillStyle='rgba(255,255,255,.10)';
+  for(let i=0;i<5;i++){const by=my+((i*46+dist*1.6)%230)-30;
+    x.fillRect(mx+6,by,26,30);x.fillRect(mx+mw-32,by+18,26,30);}
+  // rua curvando igual à pista
+  x.strokeStyle='#3d454d';x.lineWidth=34;x.lineCap='round';
+  x.beginPath();
+  for(let i=0;i<=10;i++){const t=i/10,py=my+mh-14-t*(mh-20),px=cx+Math.sin(dist/950+t*1.5)*0.85*20-offset*7;
+    i===0?x.moveTo(px,py):x.lineTo(px,py);}
+  x.stroke();
+  x.strokeStyle='#fdd835';x.lineWidth=3;x.setLineDash([8,8]);x.lineDashOffset=dist*1.6;
+  x.beginPath();
+  for(let i=0;i<=10;i++){const t=i/10,py=my+mh-14-t*(mh-20),px=cx+Math.sin(dist/950+t*1.5)*0.85*20-offset*7;
+    i===0?x.moveTo(px,py):x.lineTo(px,py);}
+  x.stroke();x.setLineDash([]);
+  const mapaXY=(lane,z)=>{const t=Math.max(0,Math.min(1,z/2350));
+    return[cx+Math.sin(dist/950+t*1.5)*0.85*20-offset*7+lane*13,my+mh-14-t*(mh-20)];};
+  // moedas
+  moedasPista.forEach(m=>{if(m.z<0||m.z>2350)return;const[px,py]=mapaXY(m.lane,m.z);
+    x.fillStyle='#f7b731';x.beginPath();x.arc(px,py,4,0,7);x.fill();});
+  // trânsito
+  traffic.forEach(t=>{if(t.z<0||t.z>2350)return;const[px,py]=mapaXY(t.lane,t.z);
+    x.fillStyle=t.model.color;x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=1.5;
+    rr(px-4,py-6,8,12,3);x.fill();x.stroke();});
+  // polícia atrás, piscando
+  const polY=my+mh-4-Math.max(0,(760-policiaZ))/760*16;
+  x.fillStyle=frame%20<10?'#e53935':'#1e88e5';
+  x.beginPath();x.arc(cx-offset*7,polY,6,0,7);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+  // jogador: setinha na cor do carro
+  const jx=cx-offset*7,jy=my+mh-14;
+  x.fillStyle=cars[ci].color;x.strokeStyle='#111';x.lineWidth=2;
+  x.beginPath();x.moveTo(jx,jy-11);x.lineTo(jx+8,jy+8);x.lineTo(jx,jy+3);x.lineTo(jx-8,jy+8);x.closePath();x.fill();x.stroke();
+  x.restore();
+  x.fillStyle='#fff';x.font='900 11px system-ui';x.textAlign='center';
+  x.fillText('🗺️ MAPA',cx,my+15);
+}
 function draw(){
   if(camMode===3){drawTopo();return;}
   // câmera atrás do carro (nunca de cima). camMode: 0 atrás, 1 atrás longe, 2 primeira pessoa
@@ -424,6 +469,7 @@ function draw(){
   x.fillStyle='#fff';x.font='900 27px system-ui';x.textAlign='center';x.fillText(Math.round(speed),528,676);
   x.font='11px system-ui';x.fillText('km/h · '+(gear>0?marcha+'ª':'R'),528,694);
   }
+  drawMinimapa();
   x.fillStyle='rgba(0,0,0,.68)';rr(160,16,300,40,20);x.fill();
   x.fillStyle='#fff';x.font='900 17px system-ui';
   x.fillText('Câmera '+(camMode===0?'atrás':camMode===1?'atrás longe':camMode===2?'primeira pessoa':'de cima Getaway'),310,42);
@@ -487,7 +533,7 @@ function update(ts){
   const ini=marchas[marcha-1],fim=marchas[marcha]===999?c.top:marchas[marcha];
   rpm=900+Math.max(0,Math.min(1,(speed-ini)/Math.max(20,fim-ini)))*5200;
   hud.textContent=Math.round(speed)+' km/h · '+marcha+'ª marcha · '+Math.round(rpm)+' rpm · Pontos '+Math.floor(points)+' · Combo x'+combo.toFixed(1);
-  nameEl.textContent=cars[ci].name+' · segura ACELERA pra acelerar · câmera '+(camMode+1)+'/4 · v1797430865';
+  nameEl.textContent=cars[ci].name+' · segura ACELERA pra acelerar · câmera '+(camMode+1)+'/4 · v1797431200';
   draw();
 }
 function tap(id,fn){const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{e.preventDefault();fn();});}
