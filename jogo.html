@@ -91,6 +91,7 @@ let ci=0,playing=false,points=0,level=1,frame=0,msg='',msgT=0,camMode=0,last=0;
 let speed=0,steer=0,offset=0,curve=0,dist=0,gear=1,gasOn=false,brakeOn=false,combo=1;
 let traffic=[];
 let upgrades=JSON.parse(localStorage.getItem('cidadeBRupgrades')||'{"motor":0,"freio":0,"pneu":0,"som":0,"visual":0,"turbo":0}');
+let moedas=0,moedasPista=[];
 let marcha=1,rpm=900,osc2=null,noiseSrc=null,filterNode=null,turboOsc=null,turboGain=null,ultimaMarcha=1;
 let sens=1,wheelScale=1,camScale=1,trafficTarget=7,soundOn=false,qualityHigh=true,audioCtx=null,osc=null,gainNode=null;
 function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);}
@@ -241,6 +242,35 @@ function draw(){
         x.fillStyle='rgba(179,229,252,.75)';x.fillRect(cx-40*p-6,y-68*p-8,80*p+12,62*p+8);
         x.fillStyle='#0d47a1';x.font='900 '+Math.max(7,13*p+4)+'px system-ui';x.textAlign='center';x.fillText('ÔNIBUS',cx,y-84*p-12);}
     });
+  }
+  // moedas douradas estilo Getaway pra coletar
+  if(moedasPista.length<6&&Math.random()<0.03)moedasPista.push({lane:[-0.88,0,0.88][Math.floor(Math.random()*3)],z:1700+Math.random()*500});
+  moedasPista.forEach(m=>{
+    m.z-=Math.max(2,speed/4.4);
+    if(m.z<40&&m.z>0&&Math.abs(m.lane-offset)<0.42){moedas++;points+=100;m.z=-999;msg='Moeda! 🪙 '+moedas;msgT=55;}
+    if(m.z<10||m.z>2350)return;
+    let pp=1-m.z/2350,yy=horizon+16+Math.pow(pp,2)*320,ww=30+Math.pow(pp,1.6)*640;
+    let cxm=310+curve*Math.pow(pp,2)*210-offset*Math.pow(pp,1.35)*165+m.lane*ww*.62;
+    const r=Math.max(3,ww*0.035);
+    x.fillStyle='#f7b731';x.beginPath();x.arc(cxm,yy-ww*0.08,r,0,7);x.fill();
+    x.strokeStyle='#b97e10';x.lineWidth=Math.max(1,r*0.18);x.stroke();
+    x.fillStyle='#ffe082';x.beginPath();x.arc(cxm,yy-ww*0.08,r*0.62,0,7);x.fill();
+  });
+  moedasPista=moedasPista.filter(m=>m.z>-100);
+  // detalhes da rua: bueiro, rachadura, semáforo
+  for(let i=0;i<7;i++){
+    let zz=((i*613-dist*4.2)%3600+3600)%3600;if(zz>2350)continue;
+    let pp=1-zz/2350,yy=horizon+14+Math.pow(pp,2)*330,ww=30+Math.pow(pp,1.6)*640;
+    let cxr=310+curve*Math.pow(pp,2)*210-offset*Math.pow(pp,1.35)*165;
+    x.fillStyle='rgba(0,0,0,.5)';x.beginPath();x.ellipse(cxr+ww*0.28,yy,Math.max(3,ww*0.05),Math.max(1.5,ww*0.016),0,0,7);x.fill();
+    x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=Math.max(1,ww*0.008);
+    x.beginPath();x.moveTo(cxr-ww*0.3,yy);x.lineTo(cxr-ww*0.18,yy+ww*0.02);x.lineTo(cxr-ww*0.24,yy+ww*0.045);x.stroke();
+    if(i%3===0){
+      const sx=cxr+ww*0.62,sy=yy,sh=ww*0.55;
+      x.fillStyle='#263238';x.fillRect(sx-2,sy-sh,4,sh);
+      x.fillStyle='#111';rr(sx-9,sy-sh-34,18,38,5);x.fill();
+      ['#e53935','#fdd835','#43a047'].forEach((cc,k)=>{x.fillStyle=(Math.floor(dist/300)+k)%3===0?cc:'#333';x.beginPath();x.arc(sx,sy-sh-25+k*12,4.5,0,7);x.fill();});
+    }
   }
   traffic.slice().sort((a,b)=>b.z-a.z).forEach(t=>{if(t.z<15||t.z>2350)return;
     let p=1-t.z/2350,y=horizon+10+Math.pow(p,2)*300,w=30+Math.pow(p,1.6)*640;
