@@ -91,7 +91,7 @@ let ci=0,playing=false,points=999999,level=1,frame=0,msg='',msgT=0,camMode=0,las
 let speed=0,steer=0,offset=0,curve=0,dist=0,gear=1,gasOn=false,brakeOn=false,combo=1;
 let traffic=[];
 let upgrades=JSON.parse(localStorage.getItem('cidadeBRupgrades')||'{"motor":0,"freio":0,"pneu":0,"som":0,"visual":0,"turbo":0}');
-let moedas=0,moedasPista=[],vida=100,policiaZ=520;
+let moedas=0,moedasPista=[],vida=100,policiaZ=520,chuva=false;
 let marcha=1,rpm=900,osc2=null,noiseSrc=null,filterNode=null,turboOsc=null,turboGain=null,ultimaMarcha=1;
 let sens=1,wheelScale=1,camScale=1,trafficTarget=7,soundOn=false,qualityHigh=true,audioCtx=null,osc=null,gainNode=null;
 function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);}
@@ -371,6 +371,8 @@ function draw(){
       ['#e53935','#fdd835','#43a047'].forEach((cc,k)=>{x.fillStyle=(Math.floor(dist/300)+k)%3===0?cc:'#333';x.beginPath();x.arc(sx,sy-sh-25+k*12,4.5,0,7);x.fill();});
     }
   }
+  if(frame%1800===0)chuva=Math.random()<0.35;
+  if(chuva){x.strokeStyle='rgba(180,220,255,.55)';x.lineWidth=2;for(let i=0;i<70;i++){const rx=(i*83+frame*9)%620,ry=(i*61+frame*17)%800;x.beginPath();x.moveTo(rx,ry);x.lineTo(rx-6,ry+18);x.stroke();}}
   traffic.slice().sort((a,b)=>b.z-a.z).forEach(t=>{if(t.z<15||t.z>2350)return;
     let p=1-t.z/2350,y=horizon+10+Math.pow(p,2)*300,w=30+Math.pow(p,1.6)*640;
     let cx=310+curve*Math.pow(p,2)*210-offset*Math.pow(p,1.35)*165+t.lane*w*.62;
