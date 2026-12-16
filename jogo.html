@@ -87,7 +87,7 @@ const cars=[
 {name:'Civic Touring 🔵',type:'sedan',color:'#0d47a1',dark:'#041e42',top:98},
 {name:'Compass 🟢',type:'suv',color:'#2e7d32',dark:'#123d16',top:92},
 {name:'Saveiro Cross 🟡',type:'pickup',color:'#ffd600',dark:'#8d6e00',top:90}];
-let ci=0,playing=false,points=0,level=1,frame=0,msg='',msgT=0,camMode=0,last=0;
+let ci=0,playing=false,points=999999,level=1,frame=0,msg='',msgT=0,camMode=0,last=0;
 let speed=0,steer=0,offset=0,curve=0,dist=0,gear=1,gasOn=false,brakeOn=false,combo=1;
 let traffic=[];
 let upgrades=JSON.parse(localStorage.getItem('cidadeBRupgrades')||'{"motor":0,"freio":0,"pneu":0,"som":0,"visual":0,"turbo":0}');
@@ -201,7 +201,54 @@ function building(cx,baseY,w,h,kind){
     x.fillStyle='#0d47a1';x.fillRect(cx-w/2,baseY-34,w,24);
     x.fillStyle='#fff';x.font='900 '+Math.max(8,Math.min(17,w/7))+'px system-ui';x.textAlign='center';x.fillText(signs[kind%signs.length],cx,baseY-17);}
 }
+function drawTopo(){
+  x.fillStyle='#8bc34a';x.fillRect(0,0,620,800);
+  const roadX=310-offset*150,roadW=300;
+  x.fillStyle='#616161';x.fillRect(roadX-roadW/2,0,roadW,800);
+  x.fillStyle='#bdbdbd';x.fillRect(roadX-roadW/2-42,0,42,800);x.fillRect(roadX+roadW/2,0,42,800);
+  x.fillStyle='#fdd835';
+  for(let y=-80;y<840;y+=90){const yy=((y+dist*7)%880+880)%880-40;x.fillRect(roadX-4,yy,8,52);}
+  x.fillStyle='#fff';
+  [-0.62,0.62].forEach(l=>{for(let y=-60;y<840;y+=110){const yy=((y+dist*7)%880+880)%880-40;x.fillRect(roadX+l*roadW/2-3,yy,6,58);}});
+  // casas low-poly dos lados
+  for(let i=0;i<8;i++){
+    const yy=((i*210+dist*7)%1680+1680)%1680-240;
+    [-1,1].forEach(side=>{
+      const hx=roadX+side*(roadW/2+150),cols=['#f2994a','#f2c14e','#e8836b','#ffcc80'];
+      x.fillStyle=cols[(i+(side>0?2:0))%4];x.fillRect(hx-82,yy,164,150);
+      x.fillStyle='#37474f';x.beginPath();x.moveTo(hx-92,yy+6);x.lineTo(hx,yy-52);x.lineTo(hx+92,yy+6);x.closePath();x.fill();
+      x.fillStyle='#263238';x.fillRect(hx-52,yy+42,34,34);x.fillRect(hx+20,yy+42,34,34);x.fillRect(hx-18,yy+92,38,58);
+      x.fillStyle='#2e7d32';x.beginPath();x.arc(hx+side*105,yy+120,34,0,7);x.arc(hx+side*82,yy+96,24,0,7);x.fill();
+      x.fillStyle='#4e342e';x.fillRect(hx+side*105-4,yy+140,8,26);
+    });
+  }
+  // moedas
+  moedasPista.forEach(m=>{if(m.z>900)return;const yy=620-m.z*0.62,xx=roadX+m.lane*roadW*0.42;
+    x.fillStyle='#f7b731';x.beginPath();x.arc(xx,yy,17,0,7);x.fill();x.fillStyle='#ffe082';x.beginPath();x.arc(xx,yy,10,0,7);x.fill();});
+  // trânsito de cima
+  traffic.forEach(t=>{if(t.z>950||t.z<0)return;const yy=620-t.z*0.62,xx=roadX+t.lane*roadW*0.42;
+    carroTopo(xx,yy,t.model.color,false);});
+  // jogador de cima, estilo Getaway: amarelo com faixa preta
+  carroTopo(310,620,cars[ci].color,true);
+  x.fillStyle='rgba(0,0,0,.68)';rr(160,16,300,40,20);x.fill();
+  x.fillStyle='#fff';x.font='900 17px system-ui';x.textAlign='center';x.fillText('Câmera de cima Getaway',310,42);
+  if(msgT>0){x.fillStyle='rgba(0,0,0,.74)';rr(80,64,460,44,22);x.fill();x.fillStyle='#ffea00';x.font='900 18px system-ui';x.fillText(msg,310,92);}
+}
+function carroTopo(cx,cy,color,jogador){
+  x.save();x.translate(cx,cy);x.rotate(steer*0.22*(jogador?1:0));
+  x.fillStyle='rgba(0,0,0,.35)';rr(-34,-58,76,124,20);x.fill();
+  x.fillStyle='#111';[[-40,-44],[28,-44],[-40,30],[28,30]].forEach(w=>{rr(w[0],w[1],14,28,5);x.fill();});
+  x.fillStyle=color;rr(-36,-64,72,128,18);x.fill();
+  x.fillStyle='rgba(0,0,0,.22)';rr(-36,34,72,30,14);x.fill();
+  x.fillStyle='#10202b';rr(-29,-30,58,34,10);x.fill();rr(-29,16,58,26,9);x.fill();
+  x.fillStyle=color;rr(-31,-2,62,20,7);x.fill();
+  if(jogador){x.fillStyle='#111';x.fillRect(-13,-64,10,128);x.fillRect(4,-64,10,128);}
+  x.fillStyle='#fff9c4';x.beginPath();x.arc(-24,-60,6,0,7);x.arc(24,-60,6,0,7);x.fill();
+  x.fillStyle='#e53935';x.fillRect(-30,58,18,6);x.fillRect(12,58,18,6);
+  x.restore();
+}
 function draw(){
+  if(camMode===3){drawTopo();return;}
   // câmera atrás do carro (nunca de cima). camMode: 0 atrás, 1 atrás longe, 2 primeira pessoa
   let sky=x.createLinearGradient(0,0,0,420);sky.addColorStop(0,'#1565c0');sky.addColorStop(.6,'#64b5f6');sky.addColorStop(1,'#ffe0b2');
   x.fillStyle=sky;x.fillRect(0,0,620,800);
@@ -322,7 +369,7 @@ function draw(){
   }
   x.fillStyle='rgba(0,0,0,.68)';rr(160,16,300,40,20);x.fill();
   x.fillStyle='#fff';x.font='900 17px system-ui';
-  x.fillText('Câmera '+(camMode===0?'atrás':camMode===1?'atrás longe':'primeira pessoa'),310,42);
+  x.fillText('Câmera '+(camMode===0?'atrás':camMode===1?'atrás longe':camMode===2?'primeira pessoa':'de cima Getaway'),310,42);
   if(msgT>0){x.fillStyle='rgba(0,0,0,.74)';rr(80,64,460,44,22);x.fill();
     x.fillStyle='#ffea00';x.font='900 18px system-ui';x.fillText(msg,310,92);}
   if(!playing){x.fillStyle='rgba(0,0,0,.5)';x.fillRect(0,0,620,800);
@@ -376,12 +423,12 @@ function update(ts){
       }
       ultimaMarcha=marcha;
     }
-  } const marchas=c.type==='sport'?[0,62,105,155,215,280,999]:c.type==='pickup'?[0,38,68,102,145,195,999]:[0,45,80,120,170,230,999];
+  } const c=cars[ci];const marchas=c.type==='sport'?[0,62,105,155,215,280,999]:c.type==='pickup'?[0,38,68,102,145,195,999]:[0,45,80,120,170,230,999];
   marcha=1;while(marcha<6&&speed>marchas[marcha])marcha++;
   const ini=marchas[marcha-1],fim=marchas[marcha]===999?c.top:marchas[marcha];
   rpm=900+Math.max(0,Math.min(1,(speed-ini)/Math.max(20,fim-ini)))*5200;
   hud.textContent=Math.round(speed)+' km/h · '+marcha+'ª marcha · '+Math.round(rpm)+' rpm · Pontos '+Math.floor(points)+' · Combo x'+combo.toFixed(1);
-  nameEl.textContent=cars[ci].name+' · segura ACELERA pra acelerar · câmera '+(camMode+1)+'/3 · v1797424278';
+  nameEl.textContent=cars[ci].name+' · segura ACELERA pra acelerar · câmera '+(camMode+1)+'/4 · v1797424278';
   draw();
 }
 function tap(id,fn){document.getElementById(id).addEventListener('click',e=>{e.preventDefault();fn();});}
@@ -404,7 +451,7 @@ hold('left',v=>leftHeld=v);
 hold('right',v=>rightHeld=v);
 
 tap('gear',()=>{gear*=-1;document.getElementById('gear').textContent=gear>0?'D':'R';});
-tap('cam',()=>camMode=(camMode+1)%3);
+tap('cam',()=>camMode=(camMode+1)%4);
 tap('car',()=>ci=(ci+1)%cars.length);
 tap('reset',()=>reset());
 function garageText(){
