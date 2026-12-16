@@ -94,7 +94,7 @@ let upgrades=JSON.parse(localStorage.getItem('cidadeBRupgrades')||'{"motor":0,"f
 let marcha=1,rpm=900,osc2=null,noiseSrc=null,filterNode=null,turboOsc=null,turboGain=null,ultimaMarcha=1;
 let sens=1,wheelScale=1,camScale=1,trafficTarget=7,soundOn=false,qualityHigh=true,audioCtx=null,osc=null,gainNode=null;
 function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);}
-function spawn(z){traffic.push({lane:[-0.88,0,0.88][Math.floor(Math.random()*3)],z:z||1650+Math.random()*700,speed:26+Math.random()*26,model:cars[Math.floor(Math.random()*cars.length)]});}
+function spawn(z){traffic.push({lane:[-0.88,0,0.88][Math.floor(Math.random()*3)],z:z||1650+Math.random()*700,speed:26+Math.random()*26,model:cars[Math.floor(Math.random()*cars.length)],placa:'BRA'+Math.floor(1+Math.random()*9)+'E'+Math.floor(10+Math.random()*89)});}
 function reset(){speed=0;steer=0;offset=0;dist=0;gear=1;gasOn=false;brakeOn=false;traffic=[];for(let i=0;i<trafficTarget;i++)spawn(500+i*300);document.getElementById('gear').textContent='D';updateButtons();msg='Dirige pela cidade, desvia e faz drift';msgT=170;}
 function updateButtons(){
   const g=document.getElementById('gas'),b=document.getElementById('brake');
@@ -139,6 +139,7 @@ function logoCarro(m,cx,cy){
   }
   x.restore();
 }
+let placaAtual='BRA2E19';
 function plate(cx,cy,s){x.fillStyle='#f5f5f5';rr(cx-24*s,cy-9*s,48*s,18*s,3*s);x.fill();x.fillStyle='#1565c0';x.fillRect(cx-24*s,cy-9*s,48*s,5*s);x.fillStyle='#212121';x.font='900 '+(10*s)+'px system-ui';x.textAlign='center';x.fillText('BRA2E19',cx,cy+6*s);}
 function carRear(cx,cy,s,m){
   x.save();x.translate(cx,cy);x.scale(s,s);
@@ -244,7 +245,7 @@ function draw(){
   traffic.slice().sort((a,b)=>b.z-a.z).forEach(t=>{if(t.z<15||t.z>2350)return;
     let p=1-t.z/2350,y=horizon+10+Math.pow(p,2)*300,w=30+Math.pow(p,1.6)*640;
     let cx=310+curve*Math.pow(p,2)*210-offset*Math.pow(p,1.35)*165+t.lane*w*.62;
-    carRear(cx,y,.18+Math.pow(p,1.55)*1.18,t.model);});
+    placaAtual=t.placa||'BRA2E19';carRear(cx,y,.18+Math.pow(p,1.55)*1.18,t.model);placaAtual='BRA2E19';});
   // carro do jogador: câmera atrás ou primeira pessoa
   if(camMode===2){
     // capô com forma, na cor do carro
@@ -330,7 +331,7 @@ function update(ts){
   }
   if(msgT>0)msgT--;
   if(soundOn&&osc){
-    const base=cars[ci].type==='sport'?1.18:cars[ci].type==='pickup'?0.78:0.96;
+    const base=cars[ci].name.includes('Porsche')?1.28:cars[ci].name.includes('Ferrari')?1.42:cars[ci].name.includes('Lamborghini')?1.5:cars[ci].name.includes('McLaren')?1.38:cars[ci].type==='pickup'?0.72:cars[ci].name.includes('Uno')?0.88:cars[ci].name.includes('Gol')?0.94:1.0;
     const f=(rpm/60)*base*(1+upgrades.som*0.05);
     osc.frequency.setTargetAtTime(f,audioCtx.currentTime,0.03);
     if(osc2)osc2.frequency.setTargetAtTime(f*0.5,audioCtx.currentTime,0.03);
@@ -350,12 +351,12 @@ function update(ts){
       }
       ultimaMarcha=marcha;
     }
-  } const marchas=[0,45,80,120,170,230,999];
+  } const marchas=c.type==='sport'?[0,62,105,155,215,280,999]:c.type==='pickup'?[0,38,68,102,145,195,999]:[0,45,80,120,170,230,999];
   marcha=1;while(marcha<6&&speed>marchas[marcha])marcha++;
   const ini=marchas[marcha-1],fim=marchas[marcha]===999?c.top:marchas[marcha];
   rpm=900+Math.max(0,Math.min(1,(speed-ini)/Math.max(20,fim-ini)))*5200;
   hud.textContent=Math.round(speed)+' km/h · '+marcha+'ª marcha · '+Math.round(rpm)+' rpm · Pontos '+Math.floor(points)+' · Combo x'+combo.toFixed(1);
-  nameEl.textContent=cars[ci].name+' · segura ACELERA pra acelerar · câmera '+(camMode+1)+'/3';
+  nameEl.textContent=cars[ci].name+' · segura ACELERA pra acelerar · câmera '+(camMode+1)+'/3 · v1797424278';
   draw();
 }
 function tap(id,fn){document.getElementById(id).addEventListener('click',e=>{e.preventDefault();fn();});}
