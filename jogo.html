@@ -127,7 +127,7 @@ let ci=0,running=false,frame=0,lastT=performance.now();
 let speed=0,playerX=0,steerVis=0,distance=0,curve=0,curveTarget=0;
 let coins=0,vida=100,invuln=0,shake=0,camMode=0;
 const CAM_NAMES=['Câmera atrás do carro','Câmera atrás longe','Câmera primeira pessoa','Câmera de cima'];
-let headlightForced=false,raining=false,rainTimer=18,dayT=0.32,policeGap=340,bustWarn=0;
+let headlightForced=false,raining=false,rainTimer=18,dayT=0.32,policeGap=340,bustWarn=0,lastRadar=-1;
 const keys={gas:false,brake:false,left:false,right:false,drift:false};
 let upgrades={motor:0,freio:0,pneu:0,escape:0,visual:0,turbo:0};
 try{const u=JSON.parse(localStorage.getItem('cidadeBRupgrades2')||'null');if(u)upgrades=Object.assign(upgrades,u);}catch(e){}
@@ -543,6 +543,56 @@ function drawStreetProps(pal){
           x.fillStyle=`rgba(255,224,130,${pal.night*0.16})`;
           x.beginPath();x.ellipse(p.x,p.y,bw*0.6,13*s,0,0,7);x.fill();
         }
+      }
+    }
+    if(((segIdx%16)+16)%16===12){
+      /* RADAR brasileiro: pórtico sobre a pista, câmeras por faixa e painel LED com a velocidade ao vivo */
+      const p=project(Math.max(z,0),0),s=p.s;
+      if(s>0.05&&s<0.66){
+        const postL=p.cx-p.roadHalf*1.16,postR=p.cx+p.roadHalf*1.16,beamY=p.y-205*s;
+        x.fillStyle='rgba(0,0,0,.22)';
+        x.beginPath();x.ellipse(postL,p.y+3*s,20*s,6*s,0,0,7);x.ellipse(postR,p.y+3*s,20*s,6*s,0,0,7);x.fill();
+        [postL,postR].forEach(px=>{
+          x.strokeStyle='#546e7a';x.lineWidth=Math.max(1.4,7*s);x.lineCap='round';
+          x.beginPath();x.moveTo(px,p.y);x.lineTo(px,beamY);x.stroke();
+          x.strokeStyle='rgba(236,239,241,.7)';x.lineWidth=Math.max(1,2.4*s);
+          for(let k=0;k<5;k++){const yy=p.y-(16+k*40)*s;x.beginPath();x.moveTo(px-7*s,yy);x.lineTo(px+7*s,yy-22*s);x.stroke();}
+          x.fillStyle='#37474f';x.fillRect(px-11*s,p.y-9*s,22*s,9*s);
+          x.fillStyle='#ffd54f';x.fillRect(px-11*s,p.y-9*s,22*s,3*s);
+        });
+        x.fillStyle='#455a64';x.fillRect(postL-8*s,beamY-12*s,(postR-postL)+16*s,15*s);
+        x.fillStyle='#90a4ae';x.fillRect(postL-8*s,beamY-12*s,(postR-postL)+16*s,4*s);
+        [-0.66,0,0.66].forEach(lane=>{
+          const cxp=p.cx+lane*p.roadHalf;
+          x.fillStyle='#263238';rr(cxp-15*s,beamY+3*s,30*s,17*s,4*s);x.fill();
+          x.fillStyle='#10222e';x.beginPath();x.arc(cxp-6*s,beamY+11.5*s,4.6*s,0,7);x.fill();
+          x.fillStyle='rgba(144,202,249,.95)';x.beginPath();x.arc(cxp-7.5*s,beamY+10*s,1.7*s,0,7);x.fill();
+          x.fillStyle=Math.floor(frame/22)%2===0?'#ff1744':'rgba(255,23,68,.25)';
+          x.beginPath();x.arc(cxp+8*s,beamY+11*s,3*s,0,7);x.fill();
+        });
+        /* placa de fiscalização eletrônica pendurada à esquerda */
+        const sw=104*s,sh=54*s,sx0=postL+10*s,sy0=beamY+24*s;
+        x.fillStyle='#fafafa';rr(sx0,sy0,sw,sh,5*s);x.fill();
+        x.strokeStyle='#263238';x.lineWidth=Math.max(1,2.4*s);rr(sx0,sy0,sw,sh,5*s);x.stroke();
+        x.strokeStyle='#d32f2f';x.lineWidth=Math.max(1.4,5*s);
+        x.beginPath();x.arc(sx0+20*s,sy0+sh/2,14*s,0,7);x.stroke();
+        x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';
+        x.font=`900 ${Math.max(7,15*s)}px system-ui,Arial`;
+        if(s>0.12)x.fillText('40',sx0+20*s,sy0+sh/2+1);
+        x.font=`900 ${Math.max(6,11.5*s)}px system-ui,Arial`;
+        if(s>0.16){x.fillText('FISCALIZAÇÃO',sx0+sw*0.65,sy0+sh*0.32);x.fillText('ELETRÔNICA',sx0+sw*0.65,sy0+sh*0.68);}
+        /* painel LED central mostrando a velocidade do jogador ao vivo */
+        const pw=158*s,ph=54*s,px0=p.cx-pw/2,py0=beamY+24*s,over=speed>44;
+        x.fillStyle='#0a0f14';rr(px0,py0,pw,ph,6*s);x.fill();
+        x.strokeStyle='#37474f';x.lineWidth=Math.max(1,2.6*s);rr(px0,py0,pw,ph,6*s);x.stroke();
+        x.save();
+        if(pal.night>0.2){x.shadowColor=over?'#ff5252':'#69f0ae';x.shadowBlur=16*s+4;}
+        x.fillStyle=over?'#ff5252':'#69f0ae';
+        x.font=`900 ${Math.max(8,29*s)}px system-ui,Arial`;
+        if(s>0.11)x.fillText(Math.round(speed)+' km/h',p.cx,py0+ph*0.36);
+        x.restore();
+        x.fillStyle='#ffd54f';x.font=`800 ${Math.max(6,11*s)}px system-ui,Arial`;
+        if(s>0.15)x.fillText(over?'⚠ ACIMA DO LIMITE 40':'LIMITE 40 km/h',p.cx,py0+ph*0.76);
       }
     }
   }
@@ -1011,6 +1061,8 @@ function update(dt){
   playerX=clamp(playerX,-1.38,1.38);
   steerVis=lerp(steerVis,steer,dt*9);
   distance+=speed*dt*2.35;
+  const radarIdx=Math.floor((distance/110-12)/16);
+  if(radarIdx!==lastRadar){if(speed>60)toast('📸 Radar: '+Math.round(speed)+' km/h! Limite 40 — sem multa, é só jogo');lastRadar=radarIdx;}
   const smoking=(keys.drift&&speed>45&&steer!==0)||(keys.gas&&speed<26)||(keys.brake&&speed>95);
   if(smoking&&frame%2===0){
     [-72,72].forEach(off=>smokes.push({x:W/2+playerX*36+off+(Math.random()-0.5)*22,y:H-34,r:9+Math.random()*13,a:0.42}));
